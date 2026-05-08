@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>₿ EVENT HORIZON</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #000; overflow: hidden; cursor: none;
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    color: #d8b86a;
+    user-select: none;
+  }
+  canvas { display: block; }
+  #ui {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+  }
+  #modes {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; pointer-events: auto;
+  }
+  .mode-btn {
+    background: rgba(10, 8, 4, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(216, 184, 106, 0.35);
+    color: rgba(216, 184, 106, 0.7);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-transform: uppercase;
+  }
+  .mode-btn:hover {
+    border-color: rgba(255, 200, 100, 0.7);
+    color: #ffd47a;
+  }
+  .mode-btn.active {
+    border-color: #ffc857;
+    color: #fff1c2;
+    box-shadow: 0 0 14px rgba(255, 180, 80, 0.6), inset 0 0 8px rgba(255, 180, 80, 0.2);
+    background: rgba(40, 25, 5, 0.6);
+  }
+  #readout {
+    position: absolute; top: 18px; right: 22px;
+    font-size: 10px; letter-spacing: 0.16em;
+    color: rgba(216, 184, 106, 0.75);
+    text-align: right; line-height: 1.7;
+  }
+  #readout .label { color: rgba(150, 130, 80, 0.75); }
+  #readout .value { color: #ffd47a; }
+  #pressure-bar {
+    width: 140px; height: 4px;
+    background: rgba(216, 184, 106, 0.15);
+    border: 1px solid rgba(216, 184, 106, 0.3);
+    margin-top: 4px; margin-left: auto;
+    position: relative; overflow: hidden;
+  }
+  #pressure-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg, #c8941e, #ffd166, #ff7a3d);
+    transition: width 0.1s linear;
+  }
+  #hash-meter {
+    position: absolute; bottom: 28px; right: 28px;
+    width: 56px; height: 56px;
+    pointer-events: none;
+    opacity: 0; transition: opacity 0.4s;
+  }
+  #hash-meter.visible { opacity: 1; }
+  #hint {
+    position: absolute; bottom: 75px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; letter-spacing: 0.4em;
+    color: rgba(216, 184, 106, 0); text-transform: uppercase;
+    transition: color 0.8s;
+  }
+  #hint.show { color: rgba(216, 184, 106, 0.55); }
+  #cursor-html {
+    /* fallback hidden, we render cursor in 3D */
+    display: none;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.160.0",
+    "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+  <script type="application/ld+json">
+{
+  "@context": "urn:goose.ai:schema",
+  "@type": "GooseApp",
+  "name": "bitcoin-event-horizon",
+  "description": "A gravitational Bitcoin ₿ experience — molten gold mass warping spacetime, particles, and reality.",
+  "width": 1400,
+  "height": 900,
+  "resizable": true,
+  "mcpServers": [
+    "apps"
+  ]
+}
+  </script>
+  <script type="application/x-goose-prd">
+Build "The ₿ Event Horizon" — a single-file HTML page using Three.js (loaded from CDN, e.g. https://unpkg.com/three@0.160.0/build/three.module.js as an importmap) that creates a visually mind-bending Bitcoin experience. NO landing page, NO explainer copy — first pixel IS the experience.
+
+CORE CONCEPT
+The Bitcoin ₿ symbol behaves like a gravitational object — a financial black hole. It sits center-screen, molten gold, on a black-mirror cosmic background. Particles, gridlines, and the cursor itself bend around it as if it has mass.
+
+VISUAL ELEMENTS (all rendered with Three.js)
+1. Background: black space with subtle radial gradient toward deep navy at edges. Slow-rotating thin cyan gravitational grid (like a 3D wireframe sheet warped by central mass — classic spacetime-curvature visualization). Use a plane geometry with vertex displacement based on distance from center: z = -K / (distance + epsilon). Subtle animation.
+2. Star field: a few thousand small white points scattered in a large sphere, parallaxing slowly.
+3. Central ₿ symbol: a 3D extruded mesh of the Bitcoin ₿ glyph, molten gold material (high metalness, low roughness, emissive orange-gold glow). Use TextGeometry with a font that contains ₿ (U+20BF) — OR fallback approach: build the ₿ shape from Three.Shape primitives (a B with two vertical strokes). The fallback is more reliable since most fonts don't have ₿. Build it from primitives: a vertical bar + two stacked rounded "D" lobes for the B + two short vertical strokes that extend above and below the body to form the ₿ ascender/descender. Extrude with depth ~0.4. Center it. About 4-5 units tall.
+4. Particle field: ~3000 small glowing orange-white points orbiting the ₿. Each particle has position, velocity. Update each frame with attractor force: F = G * (centerPos - particlePos) / |r|^2 (clamped to avoid singularity). Cursor adds a secondary attractor — its world-space position pulls particles toward it.
+5. Mempool sparks: occasional brighter white-orange points that flare and fade, emitted from random positions on a sphere around the ₿.
+6. Postprocessing: UnrealBloomPass for the molten gold glow (load from three/examples/jsm/postprocessing/...). If bloom is hard to wire up in a single file, fake it with additive blending + a glow sprite behind the ₿. PREFER REAL BLOOM via importmap.
+
+INTERACTION & STATE MACHINE
+Four modes, cycled by clicking (or pressing 1/2/3/4):
+- ORBIT (default): particles orbit the ₿ in stable elliptical paths. Cursor adds a gentle gravity tug. ₿ slowly rotates.
+- MELT: ₿ vertices displace outward via simplex noise — it bubbles and morphs like molten metal. Particles drift more chaotically.
+- HALVING: ₿ fractures into ~200 small golden cube fragments that explode outward then spiral inward into a torus shape, then snap back into the ₿ form. Loop this on a ~6-second cycle. While in halving, "hash pressure" indicator (a thin circular meter at corner) pulses.
+- SINGULARITY: camera dives forward through the ₿ into a tunnel made of repeating semi-transparent ₿ silhouettes (use instanced meshes — ~50 instances along Z axis). Block-height numerals (random 6-digit numbers, monospace, faint white) drift past the camera. Tunnel walls have an orange-white shimmer. After ~8 seconds the camera pulls back out and returns to whichever mode was active before. Or it can be a sustained mode — user clicks again to exit. Make it sustained: click cycles modes, you stay in singularity until next click.
+
+DRAG / SCROLL: increases a "pressure" value (0..1). Pressure visibly destabilizes the ₿ — adds noise displacement, shakes camera slightly, intensifies bloom. Pressure decays over time when not being applied.
+
+CURSOR: world-space position is recomputed each frame from mouse coords. It acts as a secondary gravity well — particles get pulled toward it. A subtle glowing orange dot follows the cursor in 3D.
+
+UI (minimal):
+- Bottom-center: four small mode buttons with thin gold borders, dark glass background, faint labels: ORBIT · MELT · HALVING · SINGULARITY. Active mode glows. Buttons should look like a Bloomberg terminal element — monospace font, sharp corners, ~10px text.
+- Top-right: tiny readout "BLOCK HEIGHT 873,421" (use a fake counter that increments slowly), and "HASH PRESSURE" with a horizontal bar.
+- No other UI. No title. No instructions visible.
+- On first load, after 2 seconds, a small fading hint at bottom: "click · drag · scroll" — fades out after 4 seconds and never returns.
+
+PERFORMANCE
+- Cap pixel ratio at 2.
+- Use BufferGeometry for particles, single Points object with a custom shader material for soft glow (or PointsMaterial with size attenuation + a circular sprite texture).
+- requestAnimationFrame loop, delta-time based animation.
+- If perf drops, halve particle count.
+
+MOBILE
+- Touch maps to cursor. Pinch increases pressure. Tap cycles modes.
+- Don't break on mobile but desktop is the priority.
+
+VIBES (per Jackson's brief): "a Bloomberg terminal that fell into a cathedral-sized particle accelerator and discovered money has mass." Cosmic maximalist, premium, black mirror, molten gold, cyan grid, no crypto-bro fluff.
+
+DELIVER as one self-contained HTML file. Use ES modules with importmap pointing to three.js on unpkg/jsdelivr. Wire up UnrealBloomPass via the same importmap (three/examples/jsm/postprocessing/EffectComposer, RenderPass, UnrealBloomPass).
+
+Make it actually work. Test the JS in your head before committing — no broken imports, no missing variables, no shader compile errors.
+  </script>
+</head>
+<body>
+<div id="ui">
+  <div id="readout">
+    <div><span class="label">BLOCK HEIGHT</span> <span class="value" id="block-height">873,421</span></div>
+    <div><span class="label">HASH PRESSURE</span></div>
+    <div id="pressure-bar"><div id="pressure-fill"></div></div>
+  </div>
+  <svg id="hash-meter" viewBox="0 0 60 60">
+    <circle cx="30" cy="30" r="24" stroke="rgba(216,184,106,0.2)" stroke-width="2" fill="none"/>
+    <circle id="hash-arc" cx="30" cy="30" r="24" stroke="#ffd166" stroke-width="2" fill="none"
+      stroke-dasharray="150.8" stroke-dashoffset="150.8"
+      transform="rotate(-90 30 30)" stroke-linecap="round"/>
+    <text x="30" y="34" text-anchor="middle" fill="#ffd166" font-size="8" font-family="monospace" letter-spacing="1">HSH</text>
+  </svg>
+  <div id="modes">
+    <button class="mode-btn active" data-mode="0">ORBIT</button>
+    <button class="mode-btn" data-mode="1">MELT</button>
+    <button class="mode-btn" data-mode="2">HALVING</button>
+    <button class="mode-btn" data-mode="3">SINGULARITY</button>
+  </div>
+  <div id="hint">click · drag · scroll</div>
+</div>
+
+<div id="boot-error" style="
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: radial-gradient(circle at center, #120a04 0%, #000 70%);
+  color: #ffd28a; font-family: 'JetBrains Mono', monospace;
+  align-items: center; justify-content: center; padding: 40px;
+  text-align: center; cursor: auto;
+">
+  <div style="max-width: 640px;">
+    <div style="font-size: 36px; letter-spacing: 0.3em; margin-bottom: 18px;">₿</div>
+    <div style="font-size: 14px; letter-spacing: 0.18em; color: #ffc857; margin-bottom: 12px;">EVENT HORIZON UNAVAILABLE</div>
+    <div id="boot-error-detail" style="font-size: 12px; line-height: 1.7; color: rgba(216,184,106,0.75); margin-bottom: 18px;"></div>
+    <div style="font-size: 11px; line-height: 1.7; color: rgba(216,184,106,0.55);">
+      This experience needs WebGL and ES module imports. Try opening the link in
+      Chrome, Firefox, or Safari directly (rather than an embedded webview).
+    </div>
+  </div>
+</div>
+
+<div id="flash-overlay" style="
+  position: fixed; inset: 0; z-index: 50;
+  pointer-events: none; opacity: 0;
+  background: #fff; mix-blend-mode: difference;
+  transition: opacity 60ms linear;
+"></div>
+
+<script>
+  // Pre-flight: detect WebGL and module support; show overlay + restore cursor on failure.
+  (function () {
+    function showBootError(msg) {
+      document.documentElement.style.cursor = 'auto';
+      document.body.style.cursor = 'auto';
+      var el = document.getElementById('boot-error');
+      var detail = document.getElementById('boot-error-detail');
+      if (detail) detail.textContent = msg;
+      if (el) el.style.display = 'flex';
+      var ui = document.getElementById('ui');
+      if (ui) ui.style.display = 'none';
+    }
+    window.__bootError = showBootError;
+
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) {
+        showBootError('WebGL is not available in this browser.');
+        return;
+      }
+    } catch (e) {
+      showBootError('WebGL probe failed: ' + (e && e.message ? e.message : e));
+      return;
+    }
+
+    // Surface async module-load errors (importmap / CDN failures)
+    window.addEventListener('error', function (ev) {
+      if (ev && ev.filename && /esm\.sh|unpkg\.com|jsdelivr/.test(ev.filename)) {
+        showBootError('Failed to load Three.js modules: ' + (ev.message || ev.filename));
+      }
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      var reason = ev && ev.reason;
+      var msg = reason && reason.message ? reason.message : String(reason);
+      if (/Failed to fetch|importmap|module|three/i.test(msg)) {
+        showBootError('Module import failed: ' + msg);
+      }
+    });
+
+    // If after 8 seconds we haven't booted, assume something went wrong silently.
+    setTimeout(function () {
+      if (!window.__bootSucceeded) {
+        showBootError('Renderer did not start within 8 seconds. Check your network or try a different browser.');
+      }
+    }, 8000);
+  })();
+</script>
+
+<script type="module">
+// Use absolute URLs (no importmap) so this works under gistpreview, htmlpreview,
+// and other tools that inject the page via document.write — which drops importmap.
+const THREE_BASE = 'https://esm.sh/three@0.160.0';
+const ADDONS_BASE = 'https://esm.sh/three@0.160.0/examples/jsm';
+let THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
+try {
+  THREE = await import(THREE_BASE);
+  ({ EffectComposer } = await import(ADDONS_BASE + '/postprocessing/EffectComposer.js'));
+  ({ RenderPass } = await import(ADDONS_BASE + '/postprocessing/RenderPass.js'));
+  ({ UnrealBloomPass } = await import(ADDONS_BASE + '/postprocessing/UnrealBloomPass.js'));
+  ({ OutputPass } = await import(ADDONS_BASE + '/postprocessing/OutputPass.js'));
+} catch (err) {
+  if (window.__bootError) window.__bootError('Failed to load Three.js: ' + (err && err.message ? err.message : err));
+  throw err;
+}
+
+// ---------- Renderer / Scene / Camera ----------
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+} catch (err) {
+  if (window.__bootError) window.__bootError('WebGL renderer failed to initialize: ' + (err && err.message ? err.message : err));
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05060a, 0.012);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(0, 0.6, 14);
+camera.lookAt(0, 0, 0);
+
+// ---------- Background radial gradient (sky sphere) ----------
+{
+  const skyGeo = new THREE.SphereGeometry(200, 32, 32);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      varying vec3 vPos;
+      void main() {
+        vPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vPos;
+      uniform float uTime;
+      void main() {
+        vec3 dir = normalize(vPos);
+        float d = length(dir.xy);
+        // center black, edges deep navy
+        vec3 center = vec3(0.0);
+        vec3 edge = vec3(0.015, 0.02, 0.045);
+        vec3 col = mix(center, edge, smoothstep(0.0, 1.2, d));
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+}
+
+// ---------- Spacetime grid (warped plane) ----------
+let gridMesh;
+{
+  const size = 80, seg = 120;
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  // store base z in attribute
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const d = Math.sqrt(x*x + z*z);
+    const K = 14.0;
+    const eps = 0.6;
+    const dy = -K / (d + eps);
+    pos.setY(i, Math.max(dy, -10));
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x1bd4d4, wireframe: true, transparent: true, opacity: 0.18
+  });
+  gridMesh = new THREE.Mesh(geo, mat);
+  gridMesh.position.y = -3.2;
+  scene.add(gridMesh);
+}
+
+// ---------- Star field ----------
+let starPoints;
+{
+  const N = 2500;
+  const positions = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    // spherical
+    const r = 60 + Math.random() * 80;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i*3+2] = r * Math.cos(phi);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const m = new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.18, sizeAttenuation: true,
+    transparent: true, opacity: 0.85, depthWrite: false
+  });
+  starPoints = new THREE.Points(g, m);
+  scene.add(starPoints);
+}
+
+// ---------- Build the ₿ shape from primitives ----------
+function buildBitcoinShape() {
+  // Build a B with two lobes, plus extending vertical strokes top and bottom.
+  // Coordinate system: roughly 4 wide x 5 tall, will scale later.
+  const shape = new THREE.Shape();
+
+  // Outline of B (we'll build outer path then add holes for lobes).
+  // Outer dimensions
+  const w = 2.4;   // width of B body
+  const h = 4.6;   // height of B body
+  const s = 0.55;  // stroke thickness
+  const r = h * 0.25; // lobe radius
+
+  // We'll construct via outer contour: spine on left, two bumps on right.
+  // Use ShapePath segmented approach.
+  const x0 = -w/2;
+  const y0 = -h/2;
+  const x1 = w/2;
+  const y1 = h/2;
+
+  // Outer path (clockwise from bottom-left)
+  shape.moveTo(x0, y0);
+  shape.lineTo(x0 + s + 0.3, y0); // bottom of spine extends slightly (ascender placeholder; we add strokes separately)
+  // We'll just make a clean B and add the two strokes as extra rectangles unioned.
+
+  // Simpler approach: use multiple Shape pieces unioned — Three doesn't union, but we can extrude separate shapes and merge.
+  return null; // signal to use multi-shape approach
+}
+
+function makeBitcoinGeometry() {
+  // We'll build several shapes, extrude each, and merge into one geometry.
+  const shapes = [];
+
+  const w = 2.6;
+  const h = 4.6;
+  const s = 0.62;          // stroke thickness
+  const lobeR = 1.18;      // outer lobe radius
+  const lobeIR = lobeR - s; // inner
+
+  // 1. Vertical spine (left bar)
+  {
+    const sp = new THREE.Shape();
+    const x = -w/2;
+    const y = -h/2;
+    sp.moveTo(x, y);
+    sp.lineTo(x + s, y);
+    sp.lineTo(x + s, y + h);
+    sp.lineTo(x, y + h);
+    sp.lineTo(x, y);
+    shapes.push(sp);
+  }
+
+  // 2. Top lobe (D shape) — half ring
+  {
+    const cx = -w/2 + s; // attaches at right edge of spine
+    const cy = h/2 - lobeR;
+    const sh = new THREE.Shape();
+    // outer: start at top of spine, arc right and down
+    sh.moveTo(cx, cy + lobeR);
+    sh.absarc(cx, cy, lobeR, Math.PI/2, -Math.PI/2, true);
+    sh.lineTo(cx, cy - lobeR);
+    sh.lineTo(cx, cy - lobeR + s); // step in by stroke at bottom
+    // inner arc back
+    sh.lineTo(cx, cy - lobeIR);
+    sh.absarc(cx, cy, lobeIR, -Math.PI/2, Math.PI/2, false);
+    sh.lineTo(cx, cy + lobeIR);
+    sh.lineTo(cx, cy + lobeR);
+    shapes.push(sh);
+  }
+
+  // 3. Bottom lobe (slightly larger conventionally, but keep equal)
+  {
+    const lobeR2 = lobeR * 1.05;
+    const lobeIR2 = lobeR2 - s;
+    const cx = -w/2 + s;
+    const cy = -h/2 + lobeR2;
+    const sh = new THREE.Shape();
+    sh.moveTo(cx, cy + lobeR2);
+    sh.absarc(cx, cy, lobeR2, Math.PI/2, -Math.PI/2, true);
+    sh.lineTo(cx, cy - lobeR2);
+    sh.lineTo(cx, cy - lobeIR2);
+    sh.absarc(cx, cy, lobeIR2, -Math.PI/2, Math.PI/2, false);
+    sh.lineTo(cx, cy + lobeIR2);
+    sh.lineTo(cx, cy + lobeR2);
+    shapes.push(sh);
+  }
+
+  // 4. Top stroke (ascender) — vertical bar above body, centered on spine
+  {
+    const sp = new THREE.Shape();
+    const cx = -w/2 + s*0.5;  // center of spine
+    const x = cx - s*0.45;
+    const y = h/2;
+    const strokeH = 0.7;
+    sp.moveTo(x, y);
+    sp.lineTo(x + s*0.9, y);
+    sp.lineTo(x + s*0.9, y + strokeH);
+    sp.lineTo(x, y + strokeH);
+    sp.lineTo(x, y);
+    shapes.push(sp);
+  }
+
+  // 5. Bottom stroke (descender)
+  {
+    const sp = new THREE.Shape();
+    const cx = -w/2 + s*0.5;
+    const x = cx - s*0.45;
+    const y = -h/2 - 0.7;
+    const strokeH = 0.7;
+    sp.moveTo(x, y);
+    sp.lineTo(x + s*0.9, y);
+    sp.lineTo(x + s*0.9, y + strokeH);
+    sp.lineTo(x, y + strokeH);
+    sp.lineTo(x, y);
+    shapes.push(sp);
+  }
+
+  const extrudeSettings = {
+    depth: 0.45,
+    bevelEnabled: true,
+    bevelThickness: 0.06,
+    bevelSize: 0.06,
+    bevelSegments: 3,
+    curveSegments: 24
+  };
+
+  // Merge all shapes into one ExtrudeGeometry
+  const geos = shapes.map(sh => new THREE.ExtrudeGeometry(sh, extrudeSettings));
+
+  // Manual merge (avoid BufferGeometryUtils import)
+  const merged = mergeBufferGeometries(geos);
+  merged.center();
+  merged.translate(0, 0, -extrudeSettings.depth/2);
+  // After center, re-translate so it's centered and slightly forward
+  return merged;
+}
+
+// Lightweight merge — only handles position + normal + uv if present
+function mergeBufferGeometries(geos) {
+  let posCount = 0, hasNormal = true, hasUV = true;
+  for (const g of geos) {
+    posCount += g.attributes.position.count;
+    if (!g.attributes.normal) hasNormal = false;
+    if (!g.attributes.uv) hasUV = false;
+  }
+  const positions = new Float32Array(posCount * 3);
+  const normals = hasNormal ? new Float32Array(posCount * 3) : null;
+  const uvs = hasUV ? new Float32Array(posCount * 2) : null;
+  let offset = 0;
+  for (const g of geos) {
+    // Convert indexed to non-indexed for simple concat
+    const ng = g.index ? g.toNonIndexed() : g;
+    const p = ng.attributes.position.array;
+    positions.set(p, offset * 3);
+    if (normals && ng.attributes.normal) normals.set(ng.attributes.normal.array, offset * 3);
+    if (uvs && ng.attributes.uv) uvs.set(ng.attributes.uv.array, offset * 2);
+    offset += ng.attributes.position.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  if (normals) out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  if (uvs) out.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  out.computeVertexNormals();
+  return out;
+}
+
+// ---------- The ₿ mesh ----------
+const btcGeometry = makeBitcoinGeometry();
+// Save original positions for melt/halving morphing
+const btcOriginalPositions = new Float32Array(btcGeometry.attributes.position.array);
+
+const btcMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffb347,
+  metalness: 1.0,
+  roughness: 0.18,
+  emissive: 0xff7a1c,
+  emissiveIntensity: 0.45,
+});
+const btcMesh = new THREE.Mesh(btcGeometry, btcMaterial);
+scene.add(btcMesh);
+
+// Glow sprite behind ₿ for extra punch
+let glowSprite;
+{
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const grd = ctx.createRadialGradient(128,128,0,128,128,128);
+  grd.addColorStop(0, 'rgba(255,180,80,0.9)');
+  grd.addColorStop(0.4, 'rgba(255,140,40,0.35)');
+  grd.addColorStop(1, 'rgba(255,100,20,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,256,256);
+  const tex = new THREE.CanvasTexture(c);
+  const m = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+  glowSprite = new THREE.Sprite(m);
+  glowSprite.scale.set(11, 11, 1);
+  glowSprite.position.z = -0.5;
+  scene.add(glowSprite);
+}
+
+// ---------- Lights ----------
+scene.add(new THREE.AmbientLight(0x223344, 0.5));
+const keyLight = new THREE.PointLight(0xffb060, 3.0, 30);
+keyLight.position.set(4, 4, 6);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0x66aaff, 1.2, 30);
+rimLight.position.set(-6, -2, -4);
+scene.add(rimLight);
+const innerGlow = new THREE.PointLight(0xff8830, 2.0, 12);
+innerGlow.position.set(0, 0, 1);
+scene.add(innerGlow);
+
+// ---------- Particle system (orbit + cursor attractor) ----------
+const PARTICLE_COUNT = 3000;
+let particleCount = PARTICLE_COUNT;
+
+function makeParticleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const grd = ctx.createRadialGradient(32,32,0,32,32,32);
+  grd.addColorStop(0, 'rgba(255,235,180,1)');
+  grd.addColorStop(0.3, 'rgba(255,170,70,0.7)');
+  grd.addColorStop(1, 'rgba(255,100,30,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+const particleTex = makeParticleTexture();
+
+const pPositions = new Float32Array(particleCount * 3);
+const pVelocities = new Float32Array(particleCount * 3);
+const pColors = new Float32Array(particleCount * 3);
+const pSizes = new Float32Array(particleCount);
+
+function initParticle(i) {
+  // place on random orbit
+  const r = 3.0 + Math.random() * 7.0;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = (Math.random() - 0.5) * 0.6; // mostly equatorial
+  const x = r * Math.cos(theta) * Math.cos(phi);
+  const y = r * Math.sin(phi);
+  const z = r * Math.sin(theta) * Math.cos(phi);
+  pPositions[i*3] = x;
+  pPositions[i*3+1] = y;
+  pPositions[i*3+2] = z;
+
+  // tangential velocity for orbit
+  const speed = Math.sqrt(8.0 / r); // pseudo-keplerian
+  const tx = -Math.sin(theta) * speed;
+  const tz =  Math.cos(theta) * speed;
+  pVelocities[i*3]   = tx;
+  pVelocities[i*3+1] = (Math.random() - 0.5) * 0.05;
+  pVelocities[i*3+2] = tz;
+
+  // color: mix orange / white
+  const t = Math.random();
+  const cr = 1.0;
+  const cg = 0.65 + 0.35 * t;
+  const cb = 0.25 + 0.55 * t;
+  pColors[i*3] = cr; pColors[i*3+1] = cg; pColors[i*3+2] = cb;
+  pSizes[i] = 0.04 + Math.random() * 0.08;
+}
+for (let i = 0; i < particleCount; i++) initParticle(i);
+
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+particleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+const particleMat = new THREE.PointsMaterial({
+  size: 0.11,
+  map: particleTex,
+  vertexColors: true,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  sizeAttenuation: true,
+});
+const particles = new THREE.Points(particleGeo, particleMat);
+scene.add(particles);
+
+// ---------- Mempool sparks ----------
+const SPARK_COUNT = 60;
+const sparkPositions = new Float32Array(SPARK_COUNT * 3);
+const sparkLife = new Float32Array(SPARK_COUNT); // 0 = dead
+const sparkSizes = new Float32Array(SPARK_COUNT);
+const sparkColors = new Float32Array(SPARK_COUNT * 3);
+for (let i = 0; i < SPARK_COUNT; i++) { sparkLife[i] = 0; }
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkColors, 3));
+const sparkMat = new THREE.PointsMaterial({
+  size: 0.45, map: particleTex, vertexColors: true,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  sizeAttenuation: true, opacity: 1.0
+});
+const sparks = new THREE.Points(sparkGeo, sparkMat);
+scene.add(sparks);
+
+function spawnSpark() {
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    if (sparkLife[i] <= 0) {
+      const r = 4.5 + Math.random() * 2.0;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      sparkPositions[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+      sparkPositions[i*3+1] = r * Math.cos(phi);
+      sparkPositions[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+      sparkLife[i] = 1.0;
+      sparkColors[i*3] = 1.0;
+      sparkColors[i*3+1] = 0.9;
+      sparkColors[i*3+2] = 0.7;
+      return;
+    }
+  }
+}
+
+// ---------- Halving fragments ----------
+const FRAG_COUNT = 200;
+let fragments = null;
+function buildFragments() {
+  const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffb347, metalness: 1.0, roughness: 0.2,
+    emissive: 0xff7a1c, emissiveIntensity: 0.5
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, FRAG_COUNT);
+  mesh.visible = false;
+  scene.add(mesh);
+  // sample target positions on btc geometry for "snap back" — use random vertices
+  const orig = btcOriginalPositions;
+  const vCount = orig.length / 3;
+  const targets = [];
+  for (let i = 0; i < FRAG_COUNT; i++) {
+    const idx = Math.floor(Math.random() * vCount);
+    targets.push(new THREE.Vector3(orig[idx*3], orig[idx*3+1], orig[idx*3+2]));
+  }
+  // initial random explosion velocities
+  const explodeDir = [];
+  for (let i = 0; i < FRAG_COUNT; i++) {
+    const v = new THREE.Vector3(
+      (Math.random()-0.5),
+      (Math.random()-0.5),
+      (Math.random()-0.5)*0.5
+    ).normalize().multiplyScalar(2 + Math.random()*2);
+    explodeDir.push(v);
+  }
+  // torus target positions
+  const torusTargets = [];
+  for (let i = 0; i < FRAG_COUNT; i++) {
+    const t = i / FRAG_COUNT * Math.PI * 2;
+    const R = 3.5;
+    const r = 0.6;
+    const u = Math.random() * Math.PI * 2;
+    torusTargets.push(new THREE.Vector3(
+      (R + r*Math.cos(u)) * Math.cos(t),
+      r * Math.sin(u) + (Math.random()-0.5)*0.3,
+      (R + r*Math.cos(u)) * Math.sin(t)
+    ));
+  }
+  return { mesh, targets, explodeDir, torusTargets };
+}
+fragments = buildFragments();
+
+// ---------- Singularity tunnel ----------
+let tunnel = null;
+function buildTunnel() {
+  // Use the btc geometry but as silhouettes — instanced at varying Z
+  const geo = btcGeometry.clone();
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xff9040,
+    transparent: true,
+    opacity: 0.18,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const COUNT = 50;
+  const inst = new THREE.InstancedMesh(geo, mat, COUNT);
+  inst.visible = false;
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < COUNT; i++) {
+    dummy.position.set(0, 0, -i * 4);
+    const s = 1.0 + (i%3)*0.15;
+    dummy.scale.set(s, s, 0.1);
+    dummy.rotation.z = (i % 2) * Math.PI; // alternate
+    dummy.updateMatrix();
+    inst.setMatrixAt(i, dummy.matrix);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  scene.add(inst);
+
+  // numerals: a points-like thing — we'll use sprite-based text on canvases
+  // Cheaper: a few dozen sprites with random 6-digit numbers
+  const numeralGroup = new THREE.Group();
+  numeralGroup.visible = false;
+  scene.add(numeralGroup);
+  // Block-height vertigo: stacked depth layers — giant/clipped (foreground),
+  // mid, and microscopic (deep background) — moving past camera at different speeds.
+  // Layer 0: huge, near, fast — clips screen edges. Layer 1: mid. Layer 2: tiny, deep.
+  const NUM = 60;
+  const sprites = [];
+  const LAYERS = [
+    { count: 14, scaleX: 9.0, scaleY: 2.25, opacity: 0.85, speed: 26, spread: 14, fontSize: 64, color: 'rgba(255,255,255,0.9)' },
+    { count: 22, scaleX: 4.0, scaleY: 1.0,  opacity: 0.7,  speed: 16, spread: 10, fontSize: 48, color: 'rgba(255,238,200,0.75)' },
+    { count: 24, scaleX: 1.2, scaleY: 0.3,  opacity: 0.45, speed: 9,  spread: 5,  fontSize: 28, color: 'rgba(255,200,140,0.55)' },
+  ];
+  let layerIdx = 0;
+  for (const L of LAYERS) {
+    for (let i = 0; i < L.count; i++) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 64);
+      ctx.font = 'bold ' + L.fontSize + 'px monospace';
+      ctx.fillStyle = L.color;
+      ctx.textBaseline = 'middle';
+      const n = String(800000 + Math.floor(Math.random() * 200000));
+      ctx.fillText(n, 10, 32);
+      const tex = new THREE.CanvasTexture(c);
+      const sm = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: L.opacity });
+      const sp = new THREE.Sprite(sm);
+      sp.scale.set(L.scaleX, L.scaleY, 1);
+      sp.position.set(
+        (Math.random() - 0.5) * L.spread,
+        (Math.random() - 0.5) * L.spread,
+        -Math.random() * 180
+      );
+      sp.userData.baseSpeed = L.speed;
+      sp.userData.layer = layerIdx;
+      sp.userData.spread = L.spread;
+      numeralGroup.add(sp);
+      sprites.push(sp);
+    }
+    layerIdx++;
+  }
+
+  return { inst, numeralGroup, sprites };
+}
+tunnel = buildTunnel();
+
+// ---------- Cursor 3D dot ----------
+const cursorGeo = new THREE.SphereGeometry(0.12, 16, 16);
+const cursorMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.9 });
+const cursorMesh = new THREE.Mesh(cursorGeo, cursorMat);
+scene.add(cursorMesh);
+// glow halo
+const cursorHaloMat = new THREE.SpriteMaterial({
+  map: particleTex, blending: THREE.AdditiveBlending,
+  depthWrite: false, transparent: true, opacity: 0.9, color: 0xffaa55
+});
+const cursorHalo = new THREE.Sprite(cursorHaloMat);
+cursorHalo.scale.set(0.9, 0.9, 1);
+scene.add(cursorHalo);
+
+// ---------- Postprocessing: bloom ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.0, 0.85, 0.05);
+bloomPass.threshold = 0.0;
+bloomPass.strength = 0.95;
+bloomPass.radius = 0.85;
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// ---------- State ----------
+const state = {
+  mode: 0, // 0 orbit, 1 melt, 2 halving, 3 singularity
+  pressure: 0,
+  pressureTarget: 0,
+  mouseX: 0, mouseY: 0, // ndc
+  cursorWorld: new THREE.Vector3(),
+  isDragging: false,
+  lastDragX: 0, lastDragY: 0,
+  time: 0,
+  blockHeight: 873421,
+  halvingT: 0,
+  singularityT: 0,
+  prevModeForSingularity: 0,
+  cameraBaseZ: 14,
+  shockT: 0,
+};
+
+// ---------- Simplex-ish noise (3D) — small implementation ----------
+// Use a hash-based pseudo noise for cheap morphing
+function hash3(x,y,z) {
+  let h = Math.sin(x*12.9898 + y*78.233 + z*37.719) * 43758.5453;
+  return h - Math.floor(h);
+}
+function smoothNoise(x,y,z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x-xi, yf = y-yi, zf = z-zi;
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function smooth(t){return t*t*(3-2*t);}
+  const u = smooth(xf), v = smooth(yf), w = smooth(zf);
+  const c000 = hash3(xi,yi,zi), c100 = hash3(xi+1,yi,zi);
+  const c010 = hash3(xi,yi+1,zi), c110 = hash3(xi+1,yi+1,zi);
+  const c001 = hash3(xi,yi,zi+1), c101 = hash3(xi+1,yi,zi+1);
+  const c011 = hash3(xi,yi+1,zi+1), c111 = hash3(xi+1,yi+1,zi+1);
+  return lerp(
+    lerp(lerp(c000,c100,u), lerp(c010,c110,u), v),
+    lerp(lerp(c001,c101,u), lerp(c011,c111,u), v),
+    w);
+}
+
+// ---------- Mouse handlers ----------
+const raycastPlane = new THREE.Plane(new THREE.Vector3(0,0,1), 0); // z=0 plane
+const ray = new THREE.Raycaster();
+function updateMouse(e) {
+  const x = (e.clientX !== undefined) ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+  const y = (e.clientY !== undefined) ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+  state.mouseX = (x / window.innerWidth) * 2 - 1;
+  state.mouseY = -(y / window.innerHeight) * 2 + 1;
+}
+window.addEventListener('mousemove', (e) => {
+  updateMouse(e);
+  if (state.isDragging) {
+    const dx = e.clientX - state.lastDragX;
+    const dy = e.clientY - state.lastDragY;
+    state.pressureTarget = Math.min(1, state.pressureTarget + (Math.abs(dx)+Math.abs(dy)) * 0.004);
+    state.lastDragX = e.clientX;
+    state.lastDragY = e.clientY;
+  }
+});
+window.addEventListener('mousedown', (e) => {
+  if (e.target.closest('#modes')) return;
+  state.isDragging = true;
+  state.lastDragX = e.clientX;
+  state.lastDragY = e.clientY;
+});
+window.addEventListener('mouseup', (e) => {
+  state.isDragging = false;
+});
+window.addEventListener('click', (e) => {
+  if (e.target.closest('#modes')) return;
+  cycleMode();
+});
+window.addEventListener('wheel', (e) => {
+  state.pressureTarget = Math.min(1, state.pressureTarget + Math.abs(e.deltaY) * 0.002);
+  e.preventDefault();
+}, { passive: false });
+
+// touch
+window.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2) {
+    // pinch -> pressure
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (state._lastPinch) {
+      const delta = Math.abs(dist - state._lastPinch);
+      state.pressureTarget = Math.min(1, state.pressureTarget + delta * 0.005);
+    }
+    state._lastPinch = dist;
+  } else if (e.touches.length === 1) {
+    updateMouse(e);
+  }
+});
+window.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) updateMouse(e);
+  state._lastPinch = null;
+});
+window.addEventListener('touchend', () => { state._lastPinch = null; });
+
+// ---------- Mode buttons ----------
+const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+modeButtons.forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setMode(parseInt(btn.dataset.mode));
+  });
+});
+
+function triggerReconstitutionShock() {
+  // One-frame inverted color flash + bloom pulse — "the system remembered reality."
+  const flash = document.getElementById('flash-overlay');
+  if (flash) {
+    flash.style.transition = 'opacity 0ms';
+    flash.style.opacity = '1';
+    requestAnimationFrame(() => {
+      flash.style.transition = 'opacity 220ms ease-out';
+      flash.style.opacity = '0';
+    });
+  }
+  state.shockT = 0.32;
+}
+
+function setMode(m) {
+  if (m === state.mode) return;
+  // leaving singularity: restore camera, btc, grid + shock flash
+  if (state.mode === 3 && m !== 3) {
+    camera.position.set(0, 0.6, state.cameraBaseZ);
+    camera.lookAt(0, 0, 0);
+    btcMesh.scale.set(1, 1, 1);
+    btcMesh.position.z = 0;
+    gridMesh.position.z = 0;
+    tunnel.inst.visible = false;
+    tunnel.numeralGroup.visible = false;
+    triggerReconstitutionShock();
+  }
+  // entering singularity
+  if (m === 3) {
+    state.singularityT = 0;
+    tunnel.inst.visible = true;
+    tunnel.numeralGroup.visible = true;
+  }
+  // entering halving
+  if (m === 2) {
+    state.halvingT = 0;
+    fragments.mesh.visible = true;
+    btcMesh.visible = false;
+  } else {
+    fragments.mesh.visible = false;
+    btcMesh.visible = true;
+  }
+  // restore base geometry if leaving melt
+  if (state.mode === 1 && m !== 1) {
+    const pos = btcGeometry.attributes.position;
+    pos.array.set(btcOriginalPositions);
+    pos.needsUpdate = true;
+    btcGeometry.computeVertexNormals();
+  }
+  state.mode = m;
+  modeButtons.forEach(b => b.classList.toggle('active', parseInt(b.dataset.mode) === m));
+  document.getElementById('hash-meter').classList.toggle('visible', m === 2);
+}
+
+function cycleMode() {
+  setMode((state.mode + 1) % 4);
+}
+
+// keyboard
+window.addEventListener('keydown', (e) => {
+  if (e.key === '1') setMode(0);
+  else if (e.key === '2') setMode(1);
+  else if (e.key === '3') setMode(2);
+  else if (e.key === '4') setMode(3);
+});
+
+// resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.resolution.set(window.innerWidth, window.innerHeight);
+});
+
+// ---------- Hint ----------
+setTimeout(() => {
+  document.getElementById('hint').classList.add('show');
+  setTimeout(() => {
+    document.getElementById('hint').classList.remove('show');
+  }, 4000);
+}, 2000);
+
+// ---------- Block height counter ----------
+setInterval(() => {
+  state.blockHeight += Math.random() < 0.3 ? 1 : 0;
+  document.getElementById('block-height').textContent = state.blockHeight.toLocaleString();
+}, 600);
+
+// ---------- Particle update buffers ----------
+const _tmpVec = new THREE.Vector3();
+const _toCenter = new THREE.Vector3();
+const _toCursor = new THREE.Vector3();
+const center = new THREE.Vector3(0, 0, 0);
+
+// ---------- Main loop ----------
+const clock = new THREE.Clock();
+let sparkTimer = 0;
+let frameCounter = 0;
+let lowPerfChecked = false;
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  state.time += dt;
+
+  // pressure decay / approach
+  state.pressureTarget = Math.max(0, state.pressureTarget - dt * 0.18);
+  state.pressure += (state.pressureTarget - state.pressure) * Math.min(1, dt * 6);
+  document.getElementById('pressure-fill').style.width = (state.pressure * 100).toFixed(1) + '%';
+
+  // bloom intensifies with pressure; shock pulse spikes it on snap-back
+  if (state.shockT > 0) state.shockT = Math.max(0, state.shockT - dt);
+  const shockBoost = state.shockT > 0 ? (state.shockT / 0.32) * 2.4 : 0;
+  bloomPass.strength = 0.95 + state.pressure * 1.2 + shockBoost;
+
+  // cursor world position via raycast onto z=0 plane
+  ray.setFromCamera({ x: state.mouseX, y: state.mouseY }, camera);
+  const hit = new THREE.Vector3();
+  if (ray.ray.intersectPlane(raycastPlane, hit)) {
+    state.cursorWorld.copy(hit);
+  }
+  cursorMesh.position.copy(state.cursorWorld);
+  cursorHalo.position.copy(state.cursorWorld);
+  cursorHalo.material.opacity = 0.7 + 0.3 * Math.sin(state.time * 4);
+
+  // Camera shake from pressure
+  const shake = state.pressure * 0.08;
+  if (state.mode !== 3) {
+    camera.position.x = (Math.random()-0.5)*shake;
+    camera.position.y = 0.6 + (Math.random()-0.5)*shake;
+    camera.position.z = state.cameraBaseZ;
+    camera.lookAt(0, 0, 0);
+  }
+
+  // ----- Mode logic -----
+  if (state.mode === 0) {
+    // ORBIT
+    btcMesh.rotation.y += dt * 0.25;
+    btcMesh.rotation.x = Math.sin(state.time * 0.3) * 0.06;
+  }
+  else if (state.mode === 1) {
+    // MELT — displace vertices using noise
+    const pos = btcGeometry.attributes.position;
+    const arr = pos.array;
+    const orig = btcOriginalPositions;
+    const t = state.time * 0.6;
+    const amp = 0.15 + state.pressure * 0.5;
+    for (let i = 0; i < arr.length; i += 3) {
+      const ox = orig[i], oy = orig[i+1], oz = orig[i+2];
+      const nx = smoothNoise(ox*1.3 + t, oy*1.3, oz*1.3) - 0.5;
+      const ny = smoothNoise(ox*1.3, oy*1.3 + t, oz*1.3) - 0.5;
+      const nz = smoothNoise(ox*1.3, oy*1.3, oz*1.3 + t) - 0.5;
+      arr[i]   = ox + nx * amp;
+      arr[i+1] = oy + ny * amp;
+      arr[i+2] = oz + nz * amp;
+    }
+    pos.needsUpdate = true;
+    btcGeometry.computeVertexNormals();
+    btcMesh.rotation.y += dt * 0.15;
+  }
+  else if (state.mode === 2) {
+    // HALVING — 6 sec cycle: 0-1.5 explode, 1.5-3 spiral to torus, 3-4.5 hold, 4.5-6 snap back
+    state.halvingT += dt;
+    const T = state.halvingT % 6.0;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < FRAG_COUNT; i++) {
+      const target = fragments.targets[i];
+      const torusT = fragments.torusTargets[i];
+      const dir = fragments.explodeDir[i];
+      let p = new THREE.Vector3();
+      if (T < 1.5) {
+        const k = T / 1.5;
+        // explode outward from target along dir
+        p.copy(target).addScaledVector(dir, k * 1.6);
+      } else if (T < 3.0) {
+        const k = (T - 1.5) / 1.5;
+        const start = new THREE.Vector3().copy(target).addScaledVector(dir, 1.6);
+        p.copy(start).lerp(torusT, k);
+        // add spiral
+        p.x += Math.sin(state.time * 3 + i) * 0.1 * (1-k);
+        p.z += Math.cos(state.time * 3 + i) * 0.1 * (1-k);
+      } else if (T < 4.5) {
+        // rotate torus
+        const ang = (T - 3.0) * 1.2;
+        const cs = Math.cos(ang), sn = Math.sin(ang);
+        p.set(torusT.x*cs - torusT.z*sn, torusT.y, torusT.x*sn + torusT.z*cs);
+      } else {
+        const k = (T - 4.5) / 1.5;
+        const ang = 1.5 * 1.2;
+        const cs = Math.cos(ang), sn = Math.sin(ang);
+        const rotated = new THREE.Vector3(torusT.x*cs - torusT.z*sn, torusT.y, torusT.x*sn + torusT.z*cs);
+        p.copy(rotated).lerp(target, k*k); // ease-in
+      }
+      dummy.position.copy(p);
+      dummy.rotation.set(state.time * 2 + i, state.time * 1.5 + i*0.3, 0);
+      const sc = 0.7 + 0.3 * Math.sin(state.time * 4 + i);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      fragments.mesh.setMatrixAt(i, dummy.matrix);
+    }
+    fragments.mesh.instanceMatrix.needsUpdate = true;
+    // hash meter pulse
+    const arc = document.getElementById('hash-arc');
+    if (arc) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
+      arc.setAttribute('stroke-dashoffset', String(150.8 * (1 - pulse)));
+    }
+  }
+  else if (state.mode === 3) {
+    // SINGULARITY — point of no return, then plunge.
+    state.singularityT += dt;
+    const PRE_DIVE = 0.55; // half-second of visual panic before the camera dives
+
+    if (state.singularityT < PRE_DIVE) {
+      // -------- POINT OF NO RETURN --------
+      // The whole page is being pulled through a slit: stretch the central ₿
+      // and the gravity grid toward the viewer; camera barely creeps forward.
+      const t = state.singularityT / PRE_DIVE; // 0..1
+      const eased = t * t;                     // ease-in
+      camera.position.z = state.cameraBaseZ - eased * 1.6;
+      camera.position.x = (Math.random() - 0.5) * eased * 0.12; // micro-jitter
+      camera.position.y = 0.6 + (Math.random() - 0.5) * eased * 0.12;
+      camera.lookAt(0, 0, 0);
+
+      // ₿ stretches toward camera and dims as it disappears down the well
+      btcMesh.visible = true;
+      btcMesh.scale.set(1, 1, 1 + eased * 7.0);
+      btcMesh.position.z = eased * 2.2;
+      // grid tugged toward viewer
+      gridMesh.position.z = eased * 3.0;
+      gridMesh.material.opacity = 0.18 + eased * 0.45;
+
+      // tunnel hidden during pre-dive
+      tunnel.inst.visible = false;
+      tunnel.numeralGroup.visible = false;
+    } else {
+      // -------- PLUNGE --------
+      // Reset btc/grid the first frame after pre-dive
+      if (btcMesh.scale.z !== 1 || btcMesh.position.z !== 0) {
+        btcMesh.scale.set(1, 1, 1);
+        btcMesh.position.z = 0;
+        gridMesh.position.z = 0;
+      }
+      tunnel.inst.visible = true;
+      tunnel.numeralGroup.visible = true;
+
+      const diveT = state.singularityT - PRE_DIVE;
+      const speed = 18.0;
+      const camZ = state.cameraBaseZ - diveT * speed;
+      camera.position.z = camZ;
+      camera.position.x = Math.sin(state.time * 0.7) * 0.4;
+      camera.position.y = 0.6 + Math.sin(state.time * 0.5) * 0.3;
+      camera.lookAt(0, 0.6, camZ - 5);
+
+      // tunnel instances ahead of camera
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 50; i++) {
+        const z = camZ - 4 - i * 4;
+        const rot = (state.time * 0.3 + i * 0.2);
+        dummy.position.set(0, 0, z);
+        const s = 1.0 + (i % 3) * 0.1 + Math.sin(state.time * 2 + i) * 0.05;
+        dummy.scale.set(s, s, 0.05);
+        dummy.rotation.z = rot;
+        dummy.updateMatrix();
+        tunnel.inst.setMatrixAt(i, dummy.matrix);
+      }
+      tunnel.inst.instanceMatrix.needsUpdate = true;
+      tunnel.inst.material.opacity = 0.15 + 0.08 * Math.sin(state.time * 3) + state.pressure * 0.1;
+
+      // Block-height vertigo: numerals accelerate past camera in stacked depth layers.
+      // Speed ramps from 1x to 2.5x over the first ~6s of the dive.
+      const accel = 1 + Math.min(1.5, diveT * 0.25);
+      tunnel.sprites.forEach(sp => {
+        sp.position.z += sp.userData.baseSpeed * accel * dt;
+        if (sp.position.z > camera.position.z + 5) {
+          // recycle far behind, with layer-appropriate transverse spread
+          sp.position.z = camera.position.z - 180;
+          sp.position.x = (Math.random() - 0.5) * sp.userData.spread;
+          sp.position.y = (Math.random() - 0.5) * sp.userData.spread;
+        }
+      });
+    }
+  }
+
+  // ----- Particles update -----
+  if (state.mode !== 3) {
+    const G = 5.0;
+    const Gc = 1.6;
+    const damping = (state.mode === 1) ? 0.992 : 0.998;
+    const cursorActive = state.cursorWorld.length() > 0.001;
+    for (let i = 0; i < particleCount; i++) {
+      const ix = i*3, iy = ix+1, iz = ix+2;
+      const px = pPositions[ix], py = pPositions[iy], pz = pPositions[iz];
+      // attractor: center
+      let dx = -px, dy = -py, dz = -pz;
+      let r2 = dx*dx + dy*dy + dz*dz;
+      if (r2 < 0.6) r2 = 0.6;
+      const r = Math.sqrt(r2);
+      const fmag = G / r2;
+      pVelocities[ix] += (dx / r) * fmag * dt;
+      pVelocities[iy] += (dy / r) * fmag * dt;
+      pVelocities[iz] += (dz / r) * fmag * dt;
+
+      // cursor attractor
+      if (cursorActive) {
+        let cdx = state.cursorWorld.x - px;
+        let cdy = state.cursorWorld.y - py;
+        let cdz = state.cursorWorld.z - pz;
+        let cr2 = cdx*cdx + cdy*cdy + cdz*cdz;
+        if (cr2 < 0.4) cr2 = 0.4;
+        const cr = Math.sqrt(cr2);
+        const cfmag = Gc / cr2;
+        pVelocities[ix] += (cdx / cr) * cfmag * dt;
+        pVelocities[iy] += (cdy / cr) * cfmag * dt;
+        pVelocities[iz] += (cdz / cr) * cfmag * dt;
+      }
+
+      // melt mode: add jitter
+      if (state.mode === 1) {
+        pVelocities[ix] += (Math.random()-0.5) * 0.3 * dt;
+        pVelocities[iy] += (Math.random()-0.5) * 0.3 * dt;
+        pVelocities[iz] += (Math.random()-0.5) * 0.3 * dt;
+      }
+
+      // pressure adds chaos
+      if (state.pressure > 0.01) {
+        pVelocities[ix] += (Math.random()-0.5) * state.pressure * 0.6 * dt;
+        pVelocities[iy] += (Math.random()-0.5) * state.pressure * 0.6 * dt;
+        pVelocities[iz] += (Math.random()-0.5) * state.pressure * 0.6 * dt;
+      }
+
+      // damping
+      pVelocities[ix] *= damping;
+      pVelocities[iy] *= damping;
+      pVelocities[iz] *= damping;
+
+      // integrate
+      pPositions[ix] += pVelocities[ix] * dt;
+      pPositions[iy] += pVelocities[iy] * dt;
+      pPositions[iz] += pVelocities[iz] * dt;
+
+      // re-init if too far or fell into singularity
+      const dist2 = pPositions[ix]*pPositions[ix] + pPositions[iy]*pPositions[iy] + pPositions[iz]*pPositions[iz];
+      if (dist2 > 400 || dist2 < 0.4) {
+        initParticle(i);
+      }
+    }
+    particleGeo.attributes.position.needsUpdate = true;
+  }
+
+  // sparks update
+  sparkTimer += dt;
+  if (sparkTimer > 0.18) { spawnSpark(); sparkTimer = 0; }
+  for (let i = 0; i < SPARK_COUNT; i++) {
+    if (sparkLife[i] > 0) {
+      sparkLife[i] -= dt * 0.7;
+      // pull toward center slowly
+      const fx = -sparkPositions[i*3] * 0.3;
+      const fy = -sparkPositions[i*3+1] * 0.3;
+      const fz = -sparkPositions[i*3+2] * 0.3;
+      sparkPositions[i*3]   += fx * dt;
+      sparkPositions[i*3+1] += fy * dt;
+      sparkPositions[i*3+2] += fz * dt;
+      const lf = Math.max(0, sparkLife[i]);
+      sparkColors[i*3]   = lf;
+      sparkColors[i*3+1] = lf * 0.85;
+      sparkColors[i*3+2] = lf * 0.6;
+    } else {
+      sparkColors[i*3] = sparkColors[i*3+1] = sparkColors[i*3+2] = 0;
+    }
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+
+  // grid slow rotate
+  gridMesh.rotation.y += dt * 0.04;
+  gridMesh.material.opacity = 0.18 + state.pressure * 0.1 + Math.sin(state.time*0.5)*0.02;
+
+  // stars parallax
+  starPoints.rotation.y += dt * 0.01;
+  starPoints.rotation.x += dt * 0.005;
+
+  // glow sprite pulse
+  glowSprite.material.opacity = 0.7 + 0.2 * Math.sin(state.time * 1.5) + state.pressure*0.3;
+  glowSprite.scale.setScalar(11 + Math.sin(state.time*1.2)*0.4 + state.pressure*2);
+
+  // perf check
+  frameCounter++;
+  if (!lowPerfChecked && frameCounter === 240) {
+    lowPerfChecked = true;
+    const elapsed = state.time;
+    const avgFPS = 240 / elapsed;
+    if (avgFPS < 30 && particleCount > 1500) {
+      // halve
+      particleCount = Math.floor(particleCount / 2);
+      particleGeo.setDrawRange(0, particleCount);
+    }
+  }
+
+  composer.render();
+  if (!window.__bootSucceeded) window.__bootSucceeded = true;
+  requestAnimationFrame(animate);
+}
+
+try {
+  animate();
+} catch (err) {
+  console.error(err);
+  if (window.__bootError) window.__bootError('Runtime error: ' + (err && err.message ? err.message : err));
+}
+
+</script>
+</body>
+</html>
